@@ -765,6 +765,7 @@ def main():
             dockcomp_add_cap(dockcomp, worker_name, "NET_ADMIN")
         if "host_healthcheck" in worker and worker["host_healthcheck"]:
             dockcomp["services"]["healthcheck"] = {}
+            dockcomp["services"]["healthcheck"]["restart"] = "unless-stopped"
             dockcomp["services"]["healthcheck"]["ports"] = ["8080:8080"]
             dockcomp["services"]["healthcheck"]["build"] = {}
             dockcomp["services"]["healthcheck"]["build"]["context"] = "healthcheck"
