@@ -20,7 +20,7 @@ cd $OPWD
 
 lavacli identities add --uri $LAVA_MASTER_BASEURI --token $LAVA_MASTER_TOKEN --username $LAVA_MASTER_USER default
 
-echo "Dynamic slave for $LAVA_MASTER ($LAVA_MASTER_URI)"
+echo "Dynamic slave for $LAVA_MASTER"
 LAVACLIOPTS="--uri $LAVA_MASTER_URI"
 
 # do a sort of ping for letting master to be up
