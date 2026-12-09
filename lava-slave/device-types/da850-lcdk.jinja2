@@ -8,9 +8,9 @@
 {% set console_device = console_device|default('ttyS2') %}
 {% set baud_rate = baud_rate|default(115200) %}
 
-{% set bootm_kernel_addr = '0xc1000000' %}
-{% set bootm_dtb_addr = '0xc2f00000' %}
-{% set bootm_ramdisk_addr = '0xc3000000' %}
+{% set bootm_kernel_addr = bootm_kernel_addr|default('0xc1000000') %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default('0xc2f00000') %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default('0xc3000000') %}
 
 {# the device dict may set it (lab: bootloader.prompt) #}
 {% set bootloader_prompt = bootloader_prompt|default("U-Boot >") %}
