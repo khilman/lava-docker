@@ -1,0 +1,20 @@
+# device-type for TI J721E BeagleBone AI-64
+#
+# The master's k3-j7-common.jinja2, inlined so that the device dict can set
+# the load addresses (|default): a parent template's plain set overrides
+# the dict's.  Its DTB at 0x88000000 left the kernel 96 MiB, less than a
+# KernelCI arm64 Image with its BSS (U-Boot: "FDT image overlaps OS
+# image"); the DTB and ramdisk now sit at 0x90000000, leaving the kernel
+# 224 MiB and the ramdisk 231 MiB below OP-TEE (0x9e800000).
+
+{% extends 'base-uboot.jinja2' %}
+
+{# device_type = "k3-j721e-beagleboneai64" #}
+
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set baud_rate = baud_rate|default(115200) %}
+{% set bootloader_prompt = bootloader_prompt|default('=>') %}
+
+{% set booti_kernel_addr = booti_kernel_addr|default('0x82000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x90000000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x90080000') %}

@@ -1,0 +1,29 @@
+# device-type for Khadas VIM3L (Amlogic S905D3)
+#
+# LAVA's meson-g12-common.jinja2, inlined so that the device dict can set
+# the load addresses (|default): its plain sets override the dict's (and
+# this board's own booti = bootm ones).  Its kernel at 0x1080000 is left
+# 63 MiB below BL31/BL32's reserved memory (0x05000000-0x07300000), less
+# than a KernelCI arm64 Image (U-Boot: "TFTP error: trying to overwrite
+# reserved memory"); the kernel now loads above it, with 256 MiB before
+# the ramdisk.
+
+{% extends 'base-uboot.jinja2' %}
+
+{# device_type = "meson-sm1-khadas-vim3l" #}
+
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set console_device = console_device|default('ttyAML0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+
+{% set booti_kernel_addr = booti_kernel_addr|default('0x08000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x01000000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x18000000') %}
+
+{% set bootm_kernel_addr = bootm_kernel_addr|default(booti_kernel_addr) %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default(booti_dtb_addr) %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default(booti_ramdisk_addr) %}
+
+{% if use_mainline_uboot %}
+{% set boot_character_delay = boot_character_delay|default(10) %}
+{% endif %}

@@ -1,0 +1,23 @@
+# device-type for X96 Max (Amlogic S905X2), with its vendor U-Boot (bootm)
+#
+# LAVA's meson-g12-common.jinja2, inlined so that the device dict can set
+# the load addresses (|default): its plain sets override the dict's.  Its
+# kernel at 0x01080000 runs into BL31/BL32's reserved memory
+# (0x05000000-0x07300000) past 63 MiB: the vendor U-Boot doesn't check,
+# loads a KernelCI arm64 uImage over it, and aborts in bootm.  The kernel
+# now loads above it, with 256 MiB before the ramdisk.
+
+{% extends 'base-uboot.jinja2' %}
+
+{# device_type = "meson-g12a-x96-max" #}
+
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set console_device = console_device|default('ttyAML0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+
+{% set bootm_kernel_addr = bootm_kernel_addr|default('0x08000000') %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default('0x01000000') %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default('0x18000000') %}
+
+{% set interrupt_prompt = interrupt_prompt|default('stop autoboot') %}
+{% set interrupt_ctrl_list = ['c'] %}
