@@ -61,6 +61,19 @@ if [ -e /root/device-types ];then
 	done
 fi
 
+# health checks of the device types that aren't custom ones (those are set
+# above): every /root/health-checks/DEVICE_TYPE.yaml the master has a
+# device type for, so this repo is where the lab's health checks live
+for hc_file in /root/health-checks/*.yaml; do
+	[ -e "$hc_file" ] || continue
+	devicetype=$(basename "$hc_file" .yaml)
+	[ -e /root/.lavadocker/devicetype-$devicetype ] && continue
+	if lavacli $LAVACLIOPTS device-types show $devicetype >/dev/null 2>&1; then
+		echo "Adding health-check for $devicetype: $hc_file"
+		lavacli $LAVACLIOPTS device-types health-check set $devicetype "$hc_file"
+	fi
+done
+
 lavacli $LAVACLIOPTS device-types list > /tmp/device-types.list
 if [ $? -ne 0 ];then
 	echo "ERROR: fail to list device-types"
