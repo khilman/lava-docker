@@ -7,6 +7,16 @@
 # runs power_off in the finalize action of every job, even a failed or
 # cancelled one, so that's where the job's hold ends.
 #
+# ARGS 'lock' only acquires the place, and 'unlock' powers the board off
+# and releases the place if this worker holds it (nothing to do if
+# off-release already did): they're the device's lock and unlock
+# commands, which a LAVA worker that supports them runs before and after
+# each job.
+#
+# Exit 75 (EX_TEMPFAIL) when someone else holds the place: a LAVA worker
+# with lock commands then puts the job back in the queue.  Other errors,
+# such as an unreachable coordinator, exit 1.
+#
 # LAVA starts connection_command and doesn't wait for it before running
 # power_on or hard_reset, so two lava-lg can start together: a lock per
 # place makes the check-and-acquire one step.  It's held only for that,
@@ -22,8 +32,10 @@ LG_HOSTNAME="${LG_HOSTNAME:-$(hostname)}"
 export LG_HOSTNAME
 me="$LG_HOSTNAME/$LG_USERNAME"
 
+EX_TEMPFAIL=75
+
 usage() {
-	echo "usage: lava-lg [-x COORDINATOR] PLACE off-release|LABGRID-CLIENT-ARGS..." >&2
+	echo "usage: lava-lg [-x COORDINATOR] PLACE lock|unlock|off-release|LABGRID-CLIENT-ARGS..." >&2
 	exit 2
 }
 
@@ -36,33 +48,75 @@ fi
 [ $# -ge 2 ] || usage
 place=$1
 shift
+case "$1" in
+lock | unlock | off-release)
+	[ $# -eq 1 ] || usage
+	;;
+esac
 
 lgc() {
 	# shellcheck disable=SC2086 # $x is "" or "-x HOST"
 	labgrid-client $x -p "$place" "$@"
 }
 
+# The place's owner, "None" if nobody holds it; fails if the coordinator
+# can't say
+owner() {
+	_show=$(lgc show) || return 1
+	echo "$_show" | awk '$1 == "acquired:" { print $2; found = 1 } END { exit !found }'
+}
+
+busy() {
+	echo "lava-lg: place $place is acquired by $1, not $me" >&2
+	exit $EX_TEMPFAIL
+}
+
 lockdir=/run/lock
 [ -d "$lockdir" ] && [ -w "$lockdir" ] || lockdir=${TMPDIR:-/tmp}
+lockfile="$lockdir/lava-lg-$place.lock"
+
+if [ "$1" = "unlock" ]; then
+	(
+		flock 9 || exit 1
+		o=$(owner) || exit 1
+		[ "$o" = "$me" ] || exit 0
+		lgc power off
+		rc=$?
+		lgc release >&2 || rc=1
+		exit $rc
+	) 9>"$lockfile"
+	exit $?
+fi
 
 (
 	flock 9 || exit 1
-	owner=$(lgc show | awk '$1 == "acquired:" { print $2 }') || exit 1
-	case "$owner" in
+	o=$(owner) || exit 1
+	case "$o" in
 	"$me")
 		;;
-	"" | None)
-		lgc acquire >&2 || exit 1
+	None)
+		if ! lgc acquire >&2; then
+			# someone else may have acquired it since 'show'
+			o=$(owner) || exit 1
+			case "$o" in
+			None | "$me")
+				exit 1
+				;;
+			esac
+			busy "$o"
+		fi
 		;;
 	*)
-		echo "lava-lg: place $place is acquired by $owner, not $me" >&2
-		exit 1
+		busy "$o"
 		;;
 	esac
-) 9>"$lockdir/lava-lg-$place.lock" || exit 1
+) 9>"$lockfile"
+rc=$?
+[ $rc -eq 0 ] || exit $rc
+
+[ "$1" = "lock" ] && exit 0
 
 if [ "$1" = "off-release" ]; then
-	[ $# -eq 1 ] || usage
 	lgc power off
 	rc=$?
 	lgc release >&2 || rc=1
