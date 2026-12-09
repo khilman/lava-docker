@@ -1,0 +1,41 @@
+device_type: jetson-tk1
+job_name: health-check jetson-tk1 v7.3.8 arm-defconfig buildroot 2025.05
+timeouts:
+  job:
+    minutes: 5
+  action:
+    minutes: 5
+  actions:
+    power-off:
+      seconds: 30
+priority: high
+visibility: public
+context:
+  extra_kernel_args: console_msg_format=syslog
+metadata:
+  kernel.version: v7.3.8
+  kernel.build: arm-defconfig
+  rootfs: buildroot 2025.05 armel
+  source: lab LAVA.md (lgboot-tested)
+actions:
+- deploy:
+    timeout:
+      minutes: 5
+    to: tftp
+    os: oe
+    kernel:
+      url: http://healthcheck-local/v7.3.8/arm-defconfig/zImage
+      type: zimage
+    dtb:
+      url: http://healthcheck-local/v7.3.8/arm-defconfig/dtbs/tegra124-jetson-tk1.dtb
+    ramdisk:
+      url: http://healthcheck-local/rootfs/buildroot/2025.05/armel/rootfs.cpio.gz
+      compression: gz
+- boot:
+    timeout:
+      minutes: 5
+    method: u-boot
+    commands: ramdisk
+    prompts:
+    - '/ #'
+    - '~ #'

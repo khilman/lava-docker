@@ -1,0 +1,41 @@
+device_type: da850-lcdk
+job_name: health-check da850-lcdk v7.3.8 arm-davinci_all_defconfig buildroot 2025.05
+timeouts:
+  job:
+    minutes: 10
+  action:
+    minutes: 10
+  actions:
+    power-off:
+      seconds: 30
+priority: medium
+visibility: public
+context:
+  extra_kernel_args: console_msg_format=syslog cma=0
+metadata:
+  kernel.version: v7.3.8
+  kernel.build: arm-davinci_all_defconfig
+  rootfs: buildroot 2025.05 armel
+  source: lab LAVA.md (lgboot-tested)
+actions:
+- deploy:
+    timeout:
+      minutes: 10
+    to: tftp
+    os: oe
+    kernel:
+      url: http://healthcheck-local/v7.3.8/arm-davinci_all_defconfig/zImage
+      type: zimage
+    dtb:
+      url: http://healthcheck-local/v7.3.8/arm-davinci_all_defconfig/dtbs/da850-lcdk.dtb
+    ramdisk:
+      url: http://healthcheck-local/rootfs/buildroot/2025.05/armel/rootfs.cpio.gz
+      compression: gz
+- boot:
+    timeout:
+      minutes: 5
+    method: u-boot
+    commands: ramdisk
+    prompts:
+    - '/ #'
+    - '~ #'

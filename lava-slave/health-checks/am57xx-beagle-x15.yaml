@@ -1,0 +1,42 @@
+device_type: am57xx-beagle-x15
+job_name: health-check am57xx-beagle-x15 v7.3.8 arm-omap2plus_defconfig buildroot
+  2025.05
+timeouts:
+  job:
+    minutes: 10
+  action:
+    minutes: 10
+  actions:
+    power-off:
+      seconds: 30
+priority: medium
+visibility: public
+context:
+  extra_kernel_args: console_msg_format=syslog
+metadata:
+  kernel.version: v7.3.8
+  kernel.build: arm-omap2plus_defconfig
+  rootfs: buildroot 2025.05 armel
+  source: lab LAVA.md (lgboot-tested)
+actions:
+- deploy:
+    timeout:
+      minutes: 10
+    to: tftp
+    os: oe
+    kernel:
+      url: http://healthcheck-local/v7.3.8/arm-omap2plus_defconfig/zImage
+      type: zimage
+    dtb:
+      url: http://healthcheck-local/v7.3.8/arm-omap2plus_defconfig/dtbs/am57xx-beagle-x15.dtb
+    ramdisk:
+      url: http://healthcheck-local/rootfs/buildroot/2025.05/armel/rootfs.cpio.gz
+      compression: gz
+- boot:
+    timeout:
+      minutes: 5
+    method: u-boot
+    commands: ramdisk
+    prompts:
+    - '/ #'
+    - '~ #'
