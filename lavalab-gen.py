@@ -585,7 +585,7 @@ def main():
             "custom_volumes",
             "devices", "dispatcher_ip", "default_slave", "dns",
             "extra_actions", "extra_hosts", "export_ser2net", "expose_ser2net", "expose_ports", "env",
-            "host", "host_healthcheck",
+            "host", "host_healthcheck", "host_healthcheck_local",
             "joblimit", 
             "loglevel", "lava-coordinator", "lava_worker_token",
             "name",
@@ -771,6 +771,17 @@ def main():
             if remote_master in worker and "build_args" in worker[remote_master]:
                 dockcomp["services"]["healthcheck"]["build"]["args"] = worker[remote_master]['build_args']
             shutil.copytree("healthcheck", "%s/healthcheck" % hostdir)
+        if "host_healthcheck_local" in worker and worker["host_healthcheck_local"]:
+            # a second health-check file server (healthcheck-local:80 to
+            # the worker, port 8081 on the host): nginx serving a directory
+            # of this host read-only, so its files change without a rebuild
+            hc_dir = os.path.expanduser(worker["host_healthcheck_local"])
+            dockcomp["services"]["healthcheck-local"] = {
+                "image": "nginx:mainline-alpine",
+                "restart": "unless-stopped",
+                "ports": ["8081:80"],
+                "volumes": ["%s:/usr/share/nginx/html:ro" % hc_dir],
+            }
         if "extra_actions" in worker:
             fp = open("%s/scripts/extra_actions" % workerdir, "w")
             for eaction in worker["extra_actions"]:
