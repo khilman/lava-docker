@@ -1,0 +1,110 @@
+#!/bin/sh
+# lava-lg [-x COORDINATOR] PLACE ARGS...
+#
+# labgrid-client for LAVA device commands: acquire PLACE (unless this
+# worker already holds it), then run 'labgrid-client -p PLACE ARGS...'.
+# ARGS 'off-release' powers the board off and releases the place: LAVA
+# runs power_off in the finalize action of every job, even a failed or
+# cancelled one, so that's where the job's hold ends.
+#
+# LAVA starts connection_command and doesn't wait for it before running
+# power_on or hard_reset, so two lava-lg can start together: a lock per
+# place makes the check-and-acquire one step.  It's held only for that,
+# not while 'console --loop' runs.
+#
+# The labgrid identity is $LG_HOSTNAME/$LG_USERNAME: the worker
+# container's hostname and "lava" unless set.
+
+set -u
+
+export LG_USERNAME="${LG_USERNAME:-lava}"
+LG_HOSTNAME="${LG_HOSTNAME:-$(hostname)}"
+export LG_HOSTNAME
+me="$LG_HOSTNAME/$LG_USERNAME"
+
+usage() {
+	echo "usage: lava-lg [-x COORDINATOR] PLACE off-release|LABGRID-CLIENT-ARGS..." >&2
+	exit 2
+}
+
+x=""
+if [ "${1:-}" = "-x" ]; then
+	[ $# -ge 2 ] || usage
+	x="-x $2"
+	shift 2
+fi
+[ $# -ge 2 ] || usage
+place=$1
+shift
+
+lgc() {
+	# shellcheck disable=SC2086 # $x is "" or "-x HOST"
+	labgrid-client $x -p "$place" "$@"
+}
+
+lockdir=/run/lock
+[ -d "$lockdir" ] && [ -w "$lockdir" ] || lockdir=${TMPDIR:-/tmp}
+
+(
+	flock 9 || exit 1
+	owner=$(lgc show | awk '$1 == "acquired:" { print $2 }') || exit 1
+	case "$owner" in
+	"$me")
+		;;
+	"" | None)
+		lgc acquire >&2 || exit 1
+		;;
+	*)
+		echo "lava-lg: place $place is acquired by $owner, not $me" >&2
+		exit 1
+		;;
+	esac
+) 9>"$lockdir/lava-lg-$place.lock" || exit 1
+
+if [ "$1" = "off-release" ]; then
+	[ $# -eq 1 ] || usage
+	lgc power off
+	rc=$?
+	lgc release >&2 || rc=1
+	exit $rc
+fi
+
+# LAVA starts the console (connect-device) and then, without waiting for
+# it, the power cycle: a power command waits until the console is
+# connected, or the board's first output (U-Boot's autoboot prompt) is
+# lost.  The console is connected once its labgrid-client has started
+# microcom (labgrid's console client, to the exporter's serial port).
+# Only while a console for the place is starting in this worker (no
+# console: power at once), and at most $LAVA_LG_CONSOLE_WAIT seconds.
+console_pids() {
+	pgrep -f -- "(lava-lg|labgrid-client)( -x [^ ]+)?( -p)? $place console( |\$)"
+}
+
+console_connected() {
+	for pid in $(pgrep -f -- "labgrid-client( -x [^ ]+)? -p $place console( |\$)"); do
+		pgrep -P "$pid" microcom >/dev/null && return 0
+	done
+	return 1
+}
+
+case "$1 ${2:-}" in
+"power on" | "power cycle")
+	wait=${LAVA_LG_CONSOLE_WAIT:-60}
+	if [ -n "$(console_pids)" ] && ! console_connected; then
+		echo "lava-lg: waiting for the $place console" >&2
+		while ! console_connected; do
+			if [ "$wait" -le 0 ] || [ -z "$(console_pids)" ]; then
+				echo "lava-lg: $place console not connected, powering anyway" >&2
+				break
+			fi
+			sleep 1
+			wait=$((wait - 1))
+		done
+		# microcom has started: give it a moment to open its connection
+		sleep 1
+	fi
+	;;
+esac
+
+# shellcheck disable=SC2086
+exec labgrid-client $x -p "$place" "$@"
