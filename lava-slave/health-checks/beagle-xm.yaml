@@ -1,5 +1,5 @@
 device_type: beagle-xm
-job_name: health-check beagle-xm v7.3.8 arm-omap2plus_defconfig buildroot 2025.05
+job_name: health-check beagle-xm v7.3.8+pm34xx-neon arm-omap2plus_defconfig buildroot 2025.05
 timeouts:
   job:
     minutes: 10
@@ -13,7 +13,7 @@ visibility: public
 context:
   extra_kernel_args: console_msg_format=syslog
 metadata:
-  kernel.version: v7.3.8
+  kernel.version: v7.3.8 + 604ef0e4d9d1 (pm34xx NEON wakeup dependency)
   kernel.build: arm-omap2plus_defconfig
   rootfs: buildroot 2025.05 armel
   source: lab LAVA.md (lgboot-tested)
@@ -24,10 +24,10 @@ actions:
     to: tftp
     os: oe
     kernel:
-      url: http://healthcheck-local/v7.3.8/arm-omap2plus_defconfig/zImage
+      url: http://healthcheck-local/v7.3.8-pm34xx-neon/arm-omap2plus_defconfig/zImage
       type: zimage
     dtb:
-      url: http://healthcheck-local/v7.3.8/arm-omap2plus_defconfig/dtbs/omap3-beagle-xm.dtb
+      url: http://healthcheck-local/v7.3.8-pm34xx-neon/arm-omap2plus_defconfig/dtbs/omap3-beagle-xm.dtb
     ramdisk:
       url: http://healthcheck-local/rootfs/buildroot/2025.05/armel/rootfs.cpio.gz
       compression: gz
