@@ -1,0 +1,41 @@
+device_type: k3-am62l3-evm
+job_name: health-check k3-am62l3-evm v7.3.8 arm64-defconfig buildroot 2025.05
+timeouts:
+  job:
+    minutes: 5
+  action:
+    minutes: 5
+  actions:
+    power-off:
+      seconds: 30
+priority: high
+visibility: public
+context:
+  extra_kernel_args: console_msg_format=syslog
+metadata:
+  kernel.version: v7.3.8
+  kernel.build: arm64-defconfig
+  rootfs: buildroot 2025.05 arm64
+  source: lab LAVA.md (lgboot-tested)
+actions:
+- deploy:
+    timeout:
+      minutes: 5
+    to: tftp
+    os: oe
+    kernel:
+      url: http://healthcheck-local/v7.3.8/arm64-defconfig/Image
+      type: image
+    dtb:
+      url: http://healthcheck-local/v7.3.8/arm64-defconfig/dtbs/ti/k3-am62l3-evm.dtb
+    ramdisk:
+      url: http://healthcheck-local/rootfs/buildroot/2025.05/arm64/rootfs.cpio.gz
+      compression: gz
+- boot:
+    timeout:
+      minutes: 5
+    method: u-boot
+    commands: ramdisk
+    prompts:
+    - '/ #'
+    - '~ #'

@@ -1,0 +1,28 @@
+{# device_type = "k3-pico-itx" #}
+{% extends 'base-uboot.jinja2' %}
+
+{# lab: SpacemiT vendor U-Boot 2022.10 (K3 firmware 1.0.10), like
+   spacemit-k1-bananapi-f3 (tftpboot, as lgboot types: the K1 MusePi's
+   U-Boot has no 'tftp' alias; 10 ms per character), but with addresses
+   the device dict can override: U-Boot's kernel_addr_r, fdt_addr_r and
+   ramdisk_addr_r (RAM starts above 4 GiB).
+   No fdt_high/initrd_high limits: U-Boot's own placement. #}
+{% set uboot_mkimage_arch = 'riscv' %}
+{% set console_device = console_device|default('ttyS0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+{% set bootloader_prompt = bootloader_prompt|default('=>') %}
+{% set boot_character_delay = boot_character_delay|default(10) %}
+{% set base_high_limits = base_high_limits|default(false) %}
+{% set uboot_ramdisk_format = uboot_ramdisk_format|default('raw') %}
+
+{% set booti_kernel_addr = booti_kernel_addr|default('0x140000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x138000000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x130000000') %}
+
+{% set uboot_tftp_commands = [
+    "tftpboot {KERNEL_ADDR} {KERNEL}",
+    "tftpboot {RAMDISK_ADDR} {RAMDISK}",
+    "setenv initrd_size ${filesize}",
+    "tftpboot {DTB_ADDR} {DTB}"]
+-%}
+{% set uboot_interrupt_newline = uboot_interrupt_newline|default(False) %}
