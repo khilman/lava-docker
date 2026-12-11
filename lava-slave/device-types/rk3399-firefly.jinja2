@@ -1,0 +1,17 @@
+{# device_type = "rk3399-firefly" #}
+{% extends 'base-uboot.jinja2' %}
+
+{# lab: Firefly-RK3399 on mainline U-Boot, like upstream's rk3399
+   device types (1.5 Mbaud, ttyS2, their load addresses: the kernel
+   91 MiB below the DTB), with addresses the device dict can override #}
+{% set baud_rate = baud_rate|default('1500000') %}
+{% set boot_character_delay = boot_character_delay|default('10') %}
+{% set booti_kernel_addr = booti_kernel_addr|default('0x2800000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0xa200000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x8300000') %}
+{% set bootm_kernel_addr = bootm_kernel_addr|default(booti_kernel_addr) %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default(booti_ramdisk_addr) %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default(booti_dtb_addr) %}
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set bootloader_prompt = bootloader_prompt|default('=>') %}
+{% set console_device = console_device|default('ttyS2') %}
