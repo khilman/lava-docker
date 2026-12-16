@@ -1,0 +1,29 @@
+# device-type for Pine64+ (Allwinner A64)
+#
+# LAVA's sunxi-common.jinja2, inlined so that the device dict can set the
+# load addresses (|default): its plain sets override the dict's.  Its
+# booti DTB (0x43000000) and ramdisk (0x43300000) are 48 MiB above the
+# kernel (0x40000000), less than a KernelCI arm64 Image (84 MiB, 96 MiB
+# with its BSS: U-Boot "ERROR: RD image overlaps OS image").  They now
+# load at U-Boot's own sunxi arm64 addresses (fdt_addr_r 0x4FA00000,
+# ramdisk_addr_r 0x4FF00000, include/configs/sunxi-common.h), leaving the
+# kernel 250 MiB; the kernel stays at 0x40000000 (2 MiB aligned, so booti
+# doesn't move it).
+
+{% extends 'base-uboot.jinja2' %}
+
+{# device_type = "sun50i-a64-pine64-plus" #}
+
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set uboot_initrd_high = '0xffffffffffffffff' %}
+
+{% set console_device = console_device|default('ttyS0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+{% set bootloader_prompt = bootloader_prompt|default('=>') %}
+{% set bootz_kernel_addr = bootz_kernel_addr|default('0x42000000') %}
+{% set bootz_ramdisk_addr = bootz_ramdisk_addr|default('0x43300000') %}
+{% set bootz_dtb_addr = bootz_dtb_addr|default('0x43000000') %}
+{% set booti_kernel_addr = booti_kernel_addr|default('0x40000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x4FA00000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x4FF00000') %}
+{% set base_ip_args = 'ip=dhcp' %}
