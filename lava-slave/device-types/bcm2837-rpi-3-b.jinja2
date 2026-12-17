@@ -1,0 +1,27 @@
+# Raspberry Pi 3b
+{# set device_type = "bcm2837-rpi-3-b" #}
+{#
+  LAVA's bcm2837-rpi-3-b.jinja2, with the DTB and ramdisk moved up: they
+  were 47 MiB above the kernel, less than a KernelCI arm64 Image (U-Boot:
+  "ERROR: RD image overlaps OS image").  The kernel keeps 0x01000000 and
+  now has 143 MiB; the device dict can set the addresses (|default).
+#}
+{% extends 'base-uboot.jinja2' %}
+
+{% set booti_kernel_addr = booti_kernel_addr|default('0x01000000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x0a000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0x09f00000') %}
+
+{% set bootm_kernel_addr = bootm_kernel_addr|default(booti_kernel_addr) %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default(booti_ramdisk_addr) %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default(booti_dtb_addr) %}
+
+{% set uboot_mkimage_arch = 'arm64' %}
+
+{% set uboot_needs_usb = true %}
+{% set bootloader_prompt = bootloader_prompt|default('U-Boot>') %}
+
+{% set extra_kernel_args = "earlycon=uart8250,mmio32,0x3f215040" %}
+
+{% set boot_character_delay = boot_character_delay | default(10) %}
+{% set test_character_delay = test_character_delay | default(10) %}

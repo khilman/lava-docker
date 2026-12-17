@@ -1,0 +1,29 @@
+{# device_type = "mt8365-evk" #}
+{#
+  LAVA's mt8365-evk.jinja2, with the load addresses moved: its kernel at
+  0x40200000 is left 46 MiB below BL31 (0x43000000-0x4302ffff) and OP-TEE
+  (0x43200000-0x43dfffff), less than a KernelCI arm64 Image (U-Boot:
+  "TFTP error: trying to overwrite reserved memory").  The kernel now
+  loads above them, with 191 MiB before the DTB; the device dict can set
+  the addresses (|default).
+#}
+{% extends 'base-uboot.jinja2' %}
+{% set booti_kernel_addr  = booti_kernel_addr|default('0x44000000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x50000000') %}
+{% set booti_dtb_addr     = booti_dtb_addr|default('0x4ff00000') %}
+{% set uboot_mkimage_arch = 'arm64' %}
+{% set base_ip_args = '' %}
+{% set console_device = console_device|default('ttyS0') %}
+{% set baud_rate = 921600 %}
+{% set adb_serial_number = adb_serial_number|default("'0000000000'") %}
+{% set fastboot_deploy_uboot_commands = fastboot_deploy_uboot_commands|default(["fastboot 0"]) %}
+{% set fastboot_sequence = fastboot_sequence|default(['no-flash-boot']) %}
+{% set fastboot_boot_uboot = "
+        # method specific stanza
+        mmc:
+          commands:
+          - setenv console ttyUSB0,115200n8
+" %}
+{% set usb_uuid = usb_uuid|default('') %}
+{% set usb_device_id = usb_device_id|default('') %}
+{% set device_info = device_info|default([{'board_id': fastboot_serial_number}]) %}

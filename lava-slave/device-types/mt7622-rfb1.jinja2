@@ -4,8 +4,12 @@
 {% set uboot_mkimage_arch = 'arm' %}
 {% set interrupt_prompt = interrupt_prompt|default('stop autoboot') %}
 
-{% set booti_kernel_addr  = '0x40080000' %}
-{% set booti_dtb_addr     = '0x43f00000' %}
-{% set booti_ramdisk_addr = '0x44000000' %}
+{# lab: the kernel at 0x40080000 was left 47 MiB below BL31 (secmon,
+   0x43000000-0x4302ffff), less than a KernelCI arm64 Image.  It now
+   loads above it, with 191 MiB before the DTB; the device dict can set
+   the addresses. #}
+{% set booti_kernel_addr  = booti_kernel_addr|default('0x44000000') %}
+{% set booti_dtb_addr     = booti_dtb_addr|default('0x4ff00000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0x50000000') %}
 
 {% set bootloader_prompt = "MT7622>" %}

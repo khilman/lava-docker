@@ -1,0 +1,18 @@
+{# set device_type = "sun7i-a20-cubieboard2" #}
+{#
+  LAVA's sun7i-a20-cubieboard2.jinja2 and sunxi-common.jinja2, inlined so
+  that the device dict can set the load addresses (|default): sunxi-common's
+  plain sets override the dict's.  Its DTB and ramdisk were 16 MiB above
+  the zImage, which a multi_v7 zImage is close to (KernelCI asks for 24 MiB
+  on arm, kernelci-pipeline#1702); they now leave it 96 MiB.
+#}
+{% extends 'base-uboot.jinja2' %}
+
+{% set console_device = console_device|default('ttyS0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+{% set bootloader_prompt = bootloader_prompt|default('=>') %}
+{% set bootz_kernel_addr = bootz_kernel_addr|default('0x42000000') %}
+{% set bootz_ramdisk_addr = bootz_ramdisk_addr|default('0x48100000') %}
+{% set bootz_dtb_addr = bootz_dtb_addr|default('0x48000000') %}
+{% set base_ip_args = 'ip=dhcp' %}
+{% set uboot_mkimage_arch = 'arm' %}

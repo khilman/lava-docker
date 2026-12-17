@@ -1,0 +1,23 @@
+{# device_type = "beaglebone-black" #}
+{#
+  LAVA's beaglebone-black.jinja2, with the ramdisk moved up: it was
+  16 MiB above the kernel, which a multi_v7 zImage is close to (KernelCI
+  asks for 24 MiB on arm, kernelci-pipeline#1702).  It now follows the
+  DTB, leaving the kernel 96 MiB, as on the X15; the device dict can set
+  the addresses (|default).
+#}
+{% extends 'base-uboot.jinja2' %}
+
+{% set console_device = console_device|default('ttyO0') %}
+{% set baud_rate = baud_rate|default(115200) %}
+{% set boot_character_delay = boot_character_delay | default(10) %}
+{% set bootloader_prompt = bootloader_prompt|default('U-Boot') %}
+{% set bootz_kernel_addr = bootz_kernel_addr|default('0x82000000') %}
+{% set bootz_ramdisk_addr = bootz_ramdisk_addr|default('0x88080000') %}
+{% set bootz_dtb_addr = bootz_dtb_addr|default('0x88000000') %}
+{% set bootm_kernel_addr = bootm_kernel_addr|default(bootz_kernel_addr) %}
+{% set bootm_ramdisk_addr = bootm_ramdisk_addr|default(bootz_ramdisk_addr) %}
+{% set bootm_dtb_addr = bootm_dtb_addr|default(bootz_dtb_addr) %}
+{% set usb_uuid = usb_uuid|default('') %}
+{% set usb_device_id = usb_device_id|default('') %}
+{% set uboot_mkimage_arch = 'arm' %}

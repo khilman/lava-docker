@@ -2,13 +2,15 @@
 {% extends 'base-uboot.jinja2' %}
 
 {# lab: Firefly-RK3399 on mainline U-Boot, like upstream's rk3399
-   device types (1.5 Mbaud, ttyS2, their load addresses: the kernel
-   91 MiB below the DTB), with addresses the device dict can override #}
+   device types (1.5 Mbaud, ttyS2), with addresses the device dict can
+   override.  Their DTB and ramdisk were 91 MiB above the kernel, less
+   than KernelCI asks for (128 MiB on arm64, kernelci-pipeline#1702):
+   they now leave it 151 MiB. #}
 {% set baud_rate = baud_rate|default('1500000') %}
 {% set boot_character_delay = boot_character_delay|default('10') %}
 {% set booti_kernel_addr = booti_kernel_addr|default('0x2800000') %}
-{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0xa200000') %}
-{% set booti_dtb_addr = booti_dtb_addr|default('0x8300000') %}
+{% set booti_ramdisk_addr = booti_ramdisk_addr|default('0xc000000') %}
+{% set booti_dtb_addr = booti_dtb_addr|default('0xbf00000') %}
 {% set bootm_kernel_addr = bootm_kernel_addr|default(booti_kernel_addr) %}
 {% set bootm_ramdisk_addr = bootm_ramdisk_addr|default(booti_ramdisk_addr) %}
 {% set bootm_dtb_addr = bootm_dtb_addr|default(booti_dtb_addr) %}
